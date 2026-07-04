@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS ULTRA - Pitamber Rai Profile Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Space+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- HIGH LEVEL PARAMETERS & CONSTANTS --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            cursor: none; /* Forced override for custom neural cursor */
+        }
+        
+        :root {
+            --bg-deep: #030307;
+            --neon-blue: #00f0ff;
+            --neon-rose: #ff0055;
+            --neon-matrix: #05ffaa;
+            --glass-sheet: rgba(6, 6, 14, 0.75);
+            --glass-rim: rgba(255, 255, 255, 0.08);
+            --f-cyber: 'Orbitron', sans-serif;
+            --f-clean: 'Space Grotesk', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+            background-color: var(--bg-deep);
+            font-family: var(--f-clean);
+            color: #ffffff;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-deep);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(to bottom, var(--neon-blue), var(--neon-rose));
+            border-radius: 10px;
+        }
+
+        /* --- PRELOAD MATRIX ENGINE --- */
+        #quantum-loader {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #010103;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+        .loader-grid {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            transform: rotate(45deg);
+        }
+        .loader-node {
+            width: 45px; height: 45px;
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+            animation: nodePulse 1.2s infinite alternate;
+        }
+        .loader-node:nth-child(2) { animation-delay: 0.3s; border-color: var(--neon-rose); box-shadow: 0 0 15px rgba(255, 0, 85, 0.4); }
+        .loader-node:nth-child(3) { animation-delay: 0.6s; border-color: var(--neon-matrix); box-shadow: 0 0 15px rgba(5, 255, 170, 0.4); }
+        .loader-node:nth-child(4) { animation-delay: 0.9s; }
+
+        .loader-terminal {
+            margin-top: 40px;
+            font-family: var(--f-cyber);
+            font-size: 0.75rem;
+            letter-spacing: 5px;
+            color: #ffffff;
+            opacity: 0.8;
+            text-shadow: 0 0 8px #fff;
+        }
+
+        /* --- NEURAL GLOW INTERACTION CURSOR --- */
+        #neural-pointer {
+            width: 8px; height: 8px;
+            background-color: #fff;
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 100000;
+            box-shadow: 0 0 10px #fff, 0 0 20px var(--neon-blue);
+            transition: transform 0.1s ease;
+        }
+        #neural-halo {
+            width: 40px; height: 40px;
+            border: 1px solid rgba(0, 240, 255, 0.5);
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 99999;
+            transition: transform 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        /* --- GLOBAL FIELD & CANVAS STRUCTURE --- */
+        #spatial-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .vector-grid-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* --- TRANSPARENT GLASSMORPHIC HEADER --- */
+        header {
+            position: fixed;
+            top: 0; left: 0; width: 100%;
+            padding: 25px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            background: var(--glass-sheet);
+            border-bottom: 1px solid var(--glass-rim);
+            transform: translateY(-100%);
+            transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .brand-sigil {
+            font-family: var(--f-cyber);
+            font-size: 1.6rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, #fff, var(--neon-blue), var(--neon-rose));
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 4s linear infinite;
+        }
+        .navigation-links {
+            display: flex;
+            list-style: none;
+            gap: 40px;
+        }
+        .navigation-links a {
+            text-decoration: none;
+            color: rgba(255, 255, 255, 0.6);
+            font-family: var(--f-cyber);
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            position: relative;
+            padding-bottom: 4px;
+            transition: color 0.3s;
+        }
+        .navigation-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; width: 0; height: 1px;
+            background: var(--neon-blue);
+            box-shadow: 0 0 8px var(--neon-blue);
+            transition: width 0.3s ease;
+        }
+        .navigation-links a:hover {
+            color: #fff;
+        }
+        .navigation-links a:hover::after {
+            width: 100%;
+        }
+
+        /* --- ULTRA HERO CONTAINER PIPELINE --- */
+        .viewport-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 0 6%;
+            position: relative;
+        }
+        .structural-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            width: 100%;
+            align-items: center;
+            gap: 60px;
+        }
+        .terminal-block {
+            opacity: 0;
+            transform: translateX(-60px);
+            transition: opacity 1.2s 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 1.2s 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .neural-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 16px;
+            background: rgba(0, 240, 255, 0.05);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 30px;
+            font-family: var(--f-cyber);
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            color: var(--neon-blue);
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            box-shadow: inset 0 0 12px rgba(0, 240, 255, 0.1);
+        }
+        .pill-pulse {
+            width: 6px; height: 6px;
+            background: var(--neon-matrix);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--neon-matrix);
+            animation: pulse 1s infinite alternate;
+        }
+        .terminal-block h1 {
+            font-family: var(--f-cyber);
+            font-size: 4rem;
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -1px;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, #ffffff 30%, rgba(255,255,255,0.3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .terminal-prompt-row {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 45px;
+            min-height: 30px;
+        }
+        #type-engine {
+            color: #fff;
+            font-weight: 600;
+            border-right: 2px solid var(--neon-rose);
+            padding-right: 4px;
+        }
+
+        /* Hyper-Button Component Structure */
+        .action-trigger {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 40px;
+            font-family: var(--f-cyber);
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #000;
+            text-decoration: none;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: #fff;
+            border: none;
+            border-radius: 2px;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+        }
+        .action-trigger::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,0,85,0.5), transparent);
+            transition: 0.6s;
+        }
+        .action-trigger:hover {
+            background: var(--bg-deep);
+            color: #fff;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.6);
+            border: 1px solid var(--neon-blue);
+            transform: translateY(-4px);
+        }
+        .action-trigger:hover::before { left: 100%; }
+
+        /* --- ADVANCED 3D COMPUTING ENGINE FRAMEWORK --- */
+        .spatial-projection-deck {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 2000px;
+            height: 650px;
+            position: relative;
+            opacity: 0;
+            transform: scale(0.85);
+            transition: opacity 1.5s 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 1.5s 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .hardware-rig {
+            transform-style: preserve-3d;
+            transform: rotateX(-15deg) rotateY(-22deg);
+            transition: transform 0.15s ease-out;
+            position: relative;
+        }
+
+        /* Extruded Rigid Core Chassis Base Architecture */
+        .base-plate-chassis {
+            width: 460px;
+            height: 310px;
+            background: #0f1017;
+            border: 4px solid #1a1d29;
+            border-radius: 16px;
+            position: relative;
+            transform-style: preserve-3d;
+            box-shadow: 
+                inset 0 0 30px rgba(0,0,0,0.9),
+                0 30px 60px rgba(0,0,0,0.8);
+        }
+        /* 3D Depth Layer Extrusion Panels */
+        .base-plate-chassis::before {
+            content: '';
+            position: absolute;
+            width: 100%; height: 14px;
+            background: #08090d;
+            bottom: -14px; left: 0;
+            transform: rotateX(-90deg);
+            transform-origin: top;
+            border-left: 4px solid #1a1d29;
+            border-right: 4px solid #1a1d29;
+        }
+
+        .capacitive-trackpad {
+            position: absolute;
+            bottom: 15px; left: 50%;
+            transform: translateX(-50%);
+            width: 130px; height: 80px;
+            background: #141622;
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            border-radius: 6px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        /* Matrix Mechanical Core Keyboard Grid */
+        .matrix-keyboard-grid {
+            position: absolute;
+            top: 30px; left: 24px; right: 24px; height: 155px;
+            background: #07080c;
+            border-radius: 8px;
+            padding: 10px;
+            display: grid;
+            grid-template-rows: repeat(5, 1fr);
+            gap: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            box-shadow: inset 0 0 15px #000;
+        }
+        .kb-row { display: flex; gap: 5px; }
+        .kb-key {
+            flex: 1;
+            background: #12141f;
+            border-radius: 3px;
+            border-bottom: 2px solid #202436;
+            animation: neuralGlowEngine 4s infinite linear;
+        }
+        .kb-key.space-bar { flex: 4.5; }
+        .kb-row:nth-child(2) .kb-key { animation-delay: 0.4s; }
+        .kb-row:nth-child(3) .kb-key { animation-delay: 0.8s; }
+        .kb-row:nth-child(4) .kb-key { animation-delay: 1.2s; }
+
+        /* Dynamic Linked Structural Screen Hinge Assembly */
+        .quantum-hinge-link {
+            position: absolute;
+            top: 2px; left: 20px; right: 20px; height: 2px;
+            transform-style: preserve-3d;
+            transform-origin: top;
+            /* Manipulated programmatically via JavaScript Matrix Scroll Interface */
+            transform: rotateX(-115deg); 
+            transition: transform 0.3s cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+
+        .screen-bezel-housing {
+            position: absolute;
+            bottom: 0; left: -20px;
+            width: 460px; height: 305px;
+            background: #07080c;
+            border: 8px solid #161824;
+            border-bottom: 16px solid #161824;
+            border-radius: 12px 12px 0 0;
+            transform-origin: bottom;
+            transform-style: preserve-3d;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.95);
+        }
+
+        /* Matrix HUD Core Panels */
+        .hud-emissive-matrix {
+            width: 100%; height: 100%;
+            background: #010205;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .hud-emissive-matrix::before {
+            content: '';
+            position: absolute;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(0,240,255,0.08) 0%, transparent 60%);
+            animation: orbitalSway 10s infinite linear;
+        }
+
+        .hud-vector-scope {
+            z-index: 2;
+            width: 110px; height: 110px;
+            border: 2px dashed rgba(255, 0, 85, 0.3);
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: rotateClockwise 20s infinite linear;
+        }
+        .hud-vector-inner {
+            width: 80px; height: 80px;
+            border: 1px dashed var(--neon-blue);
+            border-radius: 50%;
+            animation: rotateCounterClockwise 10s infinite linear;
+        }
+        .hud-telemetry-readout {
+            position: absolute;
+            bottom: 20px;
+            font-family: var(--f-cyber);
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            color: var(--neon-matrix);
+            text-shadow: 0 0 8px var(--neon-matrix);
+            text-align: center;
+        }
+
+        /* Atmospheric Ground Volumetric Floor Shadow */
+        .volumetric-ground-shadow {
+            position: absolute;
+            bottom: -60px; left: 50%;
+            transform: translateX(-50%) rotateX(90deg);
+            width: 500px; height: 140px;
+            background: radial-gradient(ellipse at center, rgba(0, 240, 255, 0.15) 0%, transparent 75%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- TELEMETRY DASHBOARD --- */
+        .telemetry-dashboard {
+            padding: 120px 6% 60px 6%;
+            position: relative;
+            z-index: 10;
+        }
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 40px;
+            align-items: start;
+        }
+        .hud-terminal-shell {
+            background: rgba(4, 4, 10, 0.8);
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            border-radius: 8px;
+            padding: 30px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            transform: translateX(-40px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .terminal-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+        .terminal-dots {
+            display: flex;
+            gap: 6px;
+        }
+        .term-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .term-dot.active { background: var(--neon-rose); box-shadow: 0 0 8px var(--neon-rose); }
+        .terminal-title {
+            font-family: var(--f-cyber);
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .telemetry-stat-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+        .metric-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            padding: 20px;
+            border-radius: 4px;
+        }
+        .metric-card-title {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        .metric-bar-container {
+            width: 100%; height: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            margin-top: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        .metric-bar-fill {
+            position: absolute;
+            top: 0; left: 0; height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-matrix));
+            transition: width 2s ease-out;
+        }
+        .metric-numerical {
+            font-family: var(--f-cyber);
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #fff;
+        }
+        .telemetry-spec-aside {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            opacity: 0;
+            transform: translateX(40px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .spec-aside-box {
+            background: var(--glass-sheet);
+            border: 1px solid var(--glass-rim);
+            padding: 25px;
+            border-radius: 4px;
+            backdrop-filter: blur(15px);
+        }
+        .spec-aside-box h4 {
+            font-family: var(--f-cyber);
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            color: var(--neon-blue);
+            margin-bottom: 10px;
+        }
+        .spec-aside-box p {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.5;
+        }
+
+        /* --- NEW SECTION: PITAMBER RAI AUTHORIZATION NODE --- */
+        .identity-clearance-section {
+            padding: 80px 6% 120px 6%;
+            position: relative;
+            z-index: 10;
+        }
+        .identity-envelope {
+            max-width: 900px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, rgba(10,11,22,0.9) 0%, rgba(4,4,10,0.95) 100%);
+            border: 1px solid rgba(5, 255, 170, 0.2);
+            border-radius: 12px;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.8), 0 0 40px rgba(5, 255, 170, 0.05);
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .identity-envelope::after {
+            content: '';
+            position: absolute;
+            top: -50%; right: -50%; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(5, 255, 170, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .identity-layout {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+        }
+        .biometric-scanner-pod {
+            width: 160px; height: 160px;
+            border: 2px solid var(--neon-matrix);
+            border-radius: 8px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0,0,0,0.4);
+            overflow: hidden;
+        }
+        .biometric-scanner-pod::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 4px;
+            background: var(--neon-matrix);
+            box-shadow: 0 0 15px var(--neon-matrix);
+            animation: scannerLaser 3s infinite ease-in-out;
+        }
+        .sigil-avatar-replacement {
+            font-family: var(--f-cyber);
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: rgba(5, 255, 170, 0.2);
+            text-shadow: 0 0 10px rgba(5, 255, 170, 0.1);
+        }
+        .profile-credentials-pane {
+            flex: 1;
+        }
+        .clearance-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(5, 255, 170, 0.1);
+            border: 1px solid var(--neon-matrix);
+            color: var(--neon-matrix);
+            font-family: var(--f-cyber);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-radius: 2px;
+            margin-bottom: 15px;
+            text-shadow: 0 0 5px var(--neon-matrix);
+        }
+        .profile-credentials-pane h3 {
+            font-family: var(--f-cyber);
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        .profile-credentials-pane p {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        .system-matrix-logins {
+            display: flex;
+            gap: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 20px;
+        }
+        .login-data-node {
+            font-family: var(--f-cyber);
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+        }
+        .login-data-node span {
+            display: block;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        /* --- ECOSYSTEM ARRAY SPECIFICATIONS SECTION --- */
+        .data-grid-section {
+            padding: 80px 6% 140px 6%;
+            position: relative;
+            z-index: 10;
+        }
+        .section-header-block {
+            text-align: center;
+            margin-bottom: 90px;
+        }
+        .section-header-block h2 {
+            font-family: var(--f-cyber);
+            font-size: 2.5rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+        .section-header-block span {
+            color: transparent;
+            -webkit-text-stroke: 1px #fff;
+        }
+
+        .glass-cluster-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 40px;
+        }
+
+        .monolith-card {
+            background: var(--glass-sheet);
+            border: 1px solid var(--glass-rim);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            padding: 50px 40px;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(60px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .monolith-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-rose));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+        }
+        .monolith-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0, 240, 255, 0.05);
+        }
+        .monolith-card:hover::before { transform: scaleX(1); }
+
+        .card-index {
+            font-family: var(--f-cyber);
+            font-size: 0.8rem;
+            color: var(--neon-rose);
+            margin-bottom: 30px;
+            display: block;
+            letter-spacing: 2px;
+        }
+        .monolith-card h3 {
+            font-family: var(--f-cyber);
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+        .monolith-card p {
+            color: rgba(255,255,255,0.5);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        /* --- DESEGREGATED SYSTEM ACTIVATION CLASSES --- */
+        body.system-ready header { transform: translateY(0); }
+        body.system-ready .terminal-block { opacity: 1; transform: translateX(0); }
+        body.system-ready .spatial-projection-deck { opacity: 1; transform: scale(1); }
+        .reveal-node-active { opacity: 1 !important; transform: translateY(0) !important; transform: scale(1) !important; }
+        .reveal-node-active .metric-bar-fill { width: var(--target-width) !important; }
+
+        /* --- COMPUTED KEYFRAMES PIPELINE --- */
+        @keyframes nodePulse { 0% { transform: scale(0.9); opacity: 0.4; } 100% { transform: scale(1.05); opacity: 1; } }
+        @keyframes pulse { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes rotateClockwise { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes rotateCounterClockwise { 0% { transform: rotate(0deg); } 100% { transform: rotate(-360deg); } }
+        @keyframes orbitalSway { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+        @keyframes scannerLaser { 0%, 100% { top: 0%; } 50% { top: 100%; } }
+        @keyframes neuralGlowEngine {
+            0%, 100% { background: #12141f; box-shadow: none; }
+            25% { background: rgba(0, 240, 255, 0.15); box-shadow: 0 0 8px var(--neon-blue); }
+            50% { background: rgba(255, 0, 85, 0.15); box-shadow: 0 0 8px var(--neon-rose); }
+        }
+
+        /* --- ADAPTIVE INTERFACE BREAKPOINTS --- */
+        @media (max-width: 1100px) {
+            .structural-grid { grid-template-columns: 1fr; text-align: center; }
+            .terminal-block { display: flex; flex-direction: column; align-items: center; order: 2; }
+            .spatial-projection-deck { order: 1; height: 450px; }
+            .hardware-rig { transform: scale(0.8) rotateX(-15deg) rotateY(-22deg); }
+            .navigation-links { display: none; }
+            .terminal-block h1 { font-size: 3rem; }
+            .telemetry-grid { grid-template-columns: 1fr; }
+            .identity-layout { flex-direction: column; text-align: center; }
+            .system-matrix-logins { justify-content: center; }
+        }
+        @media (max-width: 550px) {
+            .hardware-rig { transform: scale(0.55) rotateX(-15deg) rotateY(-22deg); }
+            .terminal-block h1 { font-size: 2.2rem; }
+            .telemetry-stat-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="quantum-loader">
+        <div class="loader-grid">
+            <div class="loader-node"></div>
+            <div class="loader-node"></div>
+            <div class="loader-node"></div>
+            <div class="loader-node"></div>
+        </div>
+        <div class="loader-terminal">SYNCHRONIZING SYNERGY CORE...</div>
+    </div>
+
+    <div id="neural-pointer"></div>
+    <div id="neural-halo"></div>
+
+    <div class="vector-grid-overlay"></div>
+    <canvas id="spatial-canvas"></canvas>
+
+    <header>
+        <div class="brand-sigil">NEXUS // ULTRA</div>
+        <nav>
+            <ul class="navigation-links">
+                <li><a href="#home">CORE</a></li>
+                <li><a href="#telemetry">TELEMETRY</a></li>
+                <li><a href="#identity">IDENTITY</a></li>
+                <li><a href="#matrix">MATRICES</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="viewport-section" id="home">
+            <div class="structural-grid">
+                <div class="terminal-block">
+                    <div class="neural-pill">
+                        <div class="pill-pulse"></div>
+                        Quantum State: Stable
+                    </div>
+                    <h1>Next Generation<br>Laptop Experience</h1>
+                    <div class="terminal-prompt-row">
+                        <span>Terminal initialized for: </span><span id="type-engine"></span>
+                    </div>
+                    <a href="#telemetry" class="action-trigger">Access Terminal Core</a>
+                </div>
+                
+                <div class="spatial-projection-deck">
+                    <div class="volumetric-ground-shadow"></div>
+                    <div class="hardware-rig" id="interactive-hardware-node">
+                        <div class="base-plate-chassis">
+                            <div class="matrix-keyboard-grid">
+                                <div class="kb-row"><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div></div>
+                                <div class="kb-row"><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div></div>
+                                <div class="kb-row"><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div></div>
+                                <div class="kb-row"><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key"></div></div>
+                                <div class="kb-row"><div class="kb-key"></div><div class="kb-key"></div><div class="kb-key space-bar"></div><div class="kb-key"></div><div class="kb-key"></div></div>
+                            </div>
+                            <div class="capacitive-trackpad"></div>
+                            
+                            <div class="quantum-hinge-link" id="scroll-hinge-actuator">
+                                <div class="screen-bezel-housing">
+                                    <div class="hud-emissive-matrix">
+                                        <div class="hud-vector-scope">
+                                            <div class="hud-vector-inner"></div>
+                                        </div>
+                                        <div class="hud-telemetry-readout">
+                                            <div>SYS.LOC: CORE_A</div>
+                                            <div style="color: var(--neon-rose); margin-top: 3px;">FREQ: 5.89 GHz</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="telemetry-dashboard" id="telemetry">
+            <div class="section-header-block">
+                <h2>System <span>Telemetry</span></h2>
+            </div>
+            <div class="telemetry-grid">
+                <div class="hud-terminal-shell scroll-node">
+                    <div class="terminal-header-row">
+                        <div class="terminal-dots">
+                            <div class="term-dot active"></div>
+                            <div class="term-dot"></div>
+                            <div class="term-dot"></div>
+                        </div>
+                        <div class="terminal-title">LIVE PROCESS ANALYTICS</div>
+                    </div>
+                    <div class="telemetry-stat-row">
+                        <div class="metric-card">
+                            <div class="metric-card-title">Synapse Core Load</div>
+                            <div class="metric-numerical">87.4%</div>
+                            <div class="metric-bar-container">
+                                <div class="metric-bar-fill" style="--target-width: 87.4%;"></div>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-card-title">Quantum Flux Bandwidth</div>
+                            <div class="metric-numerical">1,420 THz</div>
+                            <div class="metric-bar-container">
+                                <div class="metric-bar-fill" style="--target-width: 68.2%;"></div>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-card-title">Thermal Dissipation Efficiency</div>
+                            <div class="metric-numerical">99.1%</div>
+                            <div class="metric-bar-container">
+                                <div class="metric-bar-fill" style="--target-width: 99.1%;"></div>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-card-title">Neural Engine Matrix Precision</div>
+                            <div class="metric-numerical">94.6%</div>
+                            <div class="metric-bar-container">
+                                <div class="metric-bar-fill" style="--target-width: 94.6%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="telemetry-spec-aside scroll-node">
+                    <div class="spec-aside-box">
+                        <h4>Live Calibration Nodes</h4>
+                        <p>The Nexus engine constantly balances execution pathways against shifting environment loads, ensuring near-instantaneous framework response thresholds under peak calculations.</p>
+                    </div>
+                    <div class="spec-aside-box">
+                        <h4>Dynamic Vector Overclocking</h4>
+                        <p>When computing structures identify high-capacity machine learning execution loads, raw inductive power surges bypass structural caches to access processing nodes direct.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="identity-clearance-section" id="identity">
+            <div class="section-header-block">
+                <h2>Operator <span>Clearance</span></h2>
+            </div>
+            <div class="identity-envelope scroll-node">
+                <div class="identity-layout">
+                    <div class="biometric-scanner-pod">
+                        <div class="sigil-avatar-replacement">PR</div>
+                    </div>
+                    <div class="profile-credentials-pane">
+                        <div class="clearance-badge">ROOT ACCESS GRANTED</div>
+                        <h3>Pitamber Rai</h3>
+                        <p>Primary Ecosystem Architect. Possesses uninhibited structural override authorizations across all localized hardware rigs, quantum registers, and deep neural array clusters.</p>
+                        
+                        <div class="system-matrix-logins">
+                            <div class="login-data-node">
+                                <span>SIGNATURE AUTH</span>
+                                P_RAI // 001
+                            </div>
+                            <div class="login-data-node">
+                                <span>ENCRYPTION DECK</span>
+                                HYPER_HEX_2026
+                            </div>
+                            <div class="login-data-node">
+                                <span>NODE PRIVILEGE</span>
+                                LEVEL_9_MAX
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="data-grid-section" id="matrix">
+            <div class="section-header-block">
+                <h2>System <span>Architecture</span></h2>
+            </div>
+            <div class="glass-cluster-grid">
+                <div class="monolith-card scroll-node">
+                    <span class="card-index">// DATA.SET_01</span>
+                    <h3>Synaptic Matrix Mesh</h3>
+                    <p>Interconnected sub-atomic routing fabrics balance calculations dynamically across thousands of microscopic nodal points simultaneously.</p>
+                </div>
+                <div class="monolith-card scroll-node">
+                    <span class="card-index">// DATA.SET_02</span>
+                    <h3>Graphene Induction Core</h3>
+                    <p>Zero thermal resistance pipelines allow constant execution under intensive rendering profiles without introducing computing decay.</p>
+                </div>
+                <div class="monolith-card scroll-node">
+                    <span class="card-index">// DATA.SET_03</span>
+                    <h3>Ethereal HUD Layer</h3>
+                    <p>Optic crystal display filters render dense telemetry projections cleanly with localized true contrast illumination fields.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 1. LIFECYCLE MANAGEMENT & TIMING PIPELINES
+        window.addEventListener('DOMContentLoaded', () => {
+            const preloader = document.getElementById('quantum-loader');
+            
+            setTimeout(() => {
+                preloader.style.opacity = '0';
+                document.body.classList.add('system-ready');
+                setTimeout(() => preloader.remove(), 800);
+            }, 2200);
+
+            initTypewriterEngine();
+            initSpatialGridCanvas();
+            initScrollObserverSystem();
+        });
+
+        // 2. CURSOR FLUID TRACKING LAYER
+        const pointer = document.getElementById('neural-pointer');
+        const halo = document.getElementById('neural-halo');
+        let mX = 0, mY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mX = e.clientX;
+            mY = e.clientY;
+            
+            pointer.style.left = `${mX}px`;
+            pointer.style.top = `${mY}px`;
+            
+            // Native micro-offset interpolation for tracking halo
+            halo.style.left = `${mX}px`;
+            halo.style.top = `${mY}px`;
+        });
+
+        // 3. 3D INTEGRATED PHYSICS & INTERACTIVE SCROLL HINGE ENGINE
+        const hardwareRig = document.getElementById('interactive-hardware-node');
+        const hingeActuator = document.getElementById('scroll-hinge-actuator');
+
+        let rotX = -15, rotY = -22;
+        let targetRotX = -15, targetRotY = -22;
+        const interpolationRate = 0.07;
+
+        document.addEventListener('mousemove', (e) => {
+            const halfW = window.innerWidth / 2;
+            const halfH = window.innerHeight / 2;
+            const normX = (e.clientX - halfW) / halfW;
+            const normY = (e.clientY - halfH) / halfH;
+
+            // Mapping calculation sets boundaries for manual rotation mechanics
+            targetRotY = -22 + (normX * 40);
+            targetRotX = -15 - (normY * 30);
+        });
+
+        // Programmatic structural folding linked directly to document execution scroll height
+        window.addEventListener('scroll', () => {
+            const totalScrollable = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollFactor = window.scrollY / (totalScrollable || 1);
+
+            // Interpolates smooth hinge fold angle parameters base baseline 115deg (Open) down to 0deg (Closed)
+            const targetedHingeAngle = -115 + (scrollFactor * 420); 
+            // Ensures clipping constraints logic applies cleanly at deep scrolling points
+            const clampedAngle = Math.min(0, Math.max(-115, targetedHingeAngle));
+            hingeActuator.style.transform = `rotateX(${clampedAngle}deg)`;
+        });
+
+        function physicsLoop() {
+            rotX += (targetRotX - rotX) * interpolationRate;
+            rotY += (targetRotY - rotY) * interpolationRate;
+
+            hardwareRig.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+            requestAnimationFrame(physicsLoop);
+        }
+        requestAnimationFrame(physicsLoop);
+
+        // 4. INTERACTIVE PARTICLE CANVAS DYNAMICS (WITH MOUSE FLEE PHENOMENON)
+        function initSpatialGridCanvas() {
+            const canvas = document.getElementById('spatial-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            let w = canvas.width = window.innerWidth;
+            let h = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+            });
+
+            const clusterArray = [];
+            const maximumAllocation = 80;
+
+            class QuantumNode {
+                constructor() {
+                    this.originX = Math.random() * w;
+                    this.originY = Math.random() * h;
+                    this.x = this.originX;
+                    this.y = this.originY;
+                    this.size = Math.random() * 1.5 + 0.5;
+                    this.baseAlpha = Math.random() * 0.4 + 0.1;
+                    this.alpha = this.baseAlpha;
+                }
+                process() {
+                    // Vector computation tracking cursor distance to activate flee algorithms
+                    const trackingVectorX = mX - this.x;
+                    const trackingVectorY = mY - this.y;
+                    const absoluteDistance = Math.sqrt(trackingVectorX * trackingVectorX + trackingVectorY * trackingVectorY);
+                    const activationZone = 140;
+
+                    if (absoluteDistance < activationZone) {
+                        const targetPushForce = (activationZone - absoluteDistance) / activationZone;
+                        const vectorHeadingX = trackingVectorX / absoluteDistance;
+                        const vectorHeadingY = trackingVectorY / absoluteDistance;
+                        
+                        // Push spatial vectors outward when inside custom cursor fields
+                        this.x -= vectorHeadingX * targetPushForce * 6;
+                        this.y -= vectorHeadingY * targetPushForce * 6;
+                        this.alpha = 0.8; // Intensity escalation loop trigger
+                    } else {
+                        // Return nodes back safely to local spatial resting configurations
+                        this.x += (this.originX - this.x) * 0.05;
+                        this.y += (this.originY - this.y) * 0.05;
+                        this.alpha += (this.baseAlpha - this.alpha) * 0.05;
+                    }
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 240, 255, ${this.alpha})`;
+                    ctx.fill();
+                }
+            }
+
+            for(let i=0; i < maximumAllocation; i++) {
+                clusterArray.push(new QuantumNode());
+            }
+
+            function framePipeline() {
+                ctx.clearRect(0,0,w,h);
+                for(let i=0; i<clusterArray.length; i++) {
+                    clusterArray[i].process();
+                    clusterArray[i].draw();
+
+                    for(let j=i+1; j<clusterArray.length; j++) {
+                        const distSegmentX = clusterArray[i].x - clusterArray[j].x;
+                        const distSegmentY = clusterArray[i].y - clusterArray[j].y;
+                        const totalLinkDistance = Math.sqrt(distSegmentX * distSegmentX + distSegmentY * distSegmentY);
+
+                        if(totalLinkDistance < 130) {
+                            ctx.beginPath();
+                            ctx.moveTo(clusterArray[i].x, clusterArray[i].y);
+                            ctx.lineTo(clusterArray[j].x, clusterArray[j].y);
+                            ctx.strokeStyle = `rgba(255, 0, 85, ${0.1 * (1 - totalLinkDistance / 130)})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(framePipeline);
+            }
+            requestAnimationFrame(framePipeline);
+        }
+
+        // 5. TERMINAL TYPEWRITER SEQUENCER
+        function initTypewriterEngine() {
+            const stringArray = ["Deep Learning Dev.", "Simulated Realities.", "Neural Overclocking."];
+            let arrayIterator = 0;
+            let characterIterator = 0;
+            let deletionTrigger = false;
+            const pipelineDestination = document.getElementById('type-engine');
+
+            function performSequence() {
+                const globalStringRef = stringArray[arrayIterator];
+                if (deletionTrigger) {
+                    pipelineDestination.textContent = globalStringRef.substring(0, characterIterator - 1);
+                    characterIterator--;
+                } else {
+                    pipelineDestination.textContent = globalStringRef.substring(0, characterIterator + 1);
+                    characterIterator++;
+                }
+
+                let executionTempo = deletionTrigger ? 35 : 80;
+
+                if (!deletionTrigger && characterIterator === globalStringRef.length) {
+                    executionTempo = 2000;
+                    deletionTrigger = true;
+                } else if (deletionTrigger && characterIterator === 0) {
+                    deletionTrigger = false;
+                    arrayIterator = (arrayIterator + 1) % stringArray.length;
+                    executionTempo = 400;
+                }
+
+                setTimeout(performSequence, executionTempo);
+            }
+            performSequence();
+        }
+
+        // 6. SCROLL OBSERVER PATTERN FACTORY
+        function initScrollObserverSystem() {
+            const observeTargets = document.querySelectorAll('.scroll-node');
+            const intersectionProfile = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('reveal-node-active');
+                        intersectionProfile.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.15 });
+
+            observeTargets.forEach(node => intersectionProfile.observe(node));
+        }
+    </script>
+</body>
+</html>
